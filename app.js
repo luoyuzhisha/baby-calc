@@ -357,7 +357,8 @@ function mountNumberButtons() {
   elements.answerPad.innerHTML = "";
   const fragment = document.createDocumentFragment();
 
-  for (let value = 0; value <= 9; value += 1) {
+  const keypadOrder = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+  for (const value of keypadOrder) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "number-btn";
