@@ -230,6 +230,42 @@ document.addEventListener("DOMContentLoaded", () => {
   init();
 });
 
+document.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+});
+
+document.addEventListener("selectstart", (event) => {
+  event.preventDefault();
+});
+
+document.addEventListener(
+  "touchstart",
+  (event) => {
+    if (event.touches && event.touches.length > 1) {
+      event.preventDefault();
+    }
+  },
+  { passive: false },
+);
+
+document.addEventListener(
+  "touchmove",
+  (event) => {
+    if (event.touches && event.touches.length > 1) {
+      event.preventDefault();
+    }
+  },
+  { passive: false },
+);
+
+document.addEventListener("gesturestart", (event) => {
+  event.preventDefault();
+});
+
+document.addEventListener("gesturechange", (event) => {
+  event.preventDefault();
+});
+
 function init() {
   loadHistoryAndSettings();
   mountQuestionDurationOptions();
@@ -350,9 +386,7 @@ function bindEvents() {
       return;
     }
 
-    state.currentInput = state.currentInput.length <= 1 ? "" : state.currentInput.slice(0, -1);
-    renderInputPreview();
-    syncSelectedNumberButton();
+    clearOneDigit();
     markInteraction("clear");
   });
 
@@ -426,6 +460,8 @@ function bindEvents() {
       toggleFullscreen();
     });
   }
+
+  document.addEventListener("keydown", handleKeyboardInput);
 }
 
 function setupFullscreenSupport() {
@@ -904,6 +940,7 @@ function renderStageRewardVideo(index) {
   hideStageRewardGif();
 
   const playSource = (src, isFallback) => {
+    const shouldPlayWithSound = state.settings.soundOn;
     video.onerror = () => {
       video.onerror = null;
       if (isFallback) {
@@ -919,10 +956,22 @@ function renderStageRewardVideo(index) {
     video.load();
     video.src = src;
     video.currentTime = 0;
+    video.muted = !shouldPlayWithSound;
     video.load();
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === "function") {
       playPromise.catch(() => {
+        // Some browsers block autoplay with sound; fallback to muted playback.
+        if (shouldPlayWithSound) {
+          video.muted = true;
+          const retryPromise = video.play();
+          if (retryPromise && typeof retryPromise.catch === "function") {
+            retryPromise.catch(() => {
+              // Ignore playback rejections and keep UI flow running.
+            });
+          }
+          return;
+        }
         // Ignore autoplay rejections and keep UI flow running.
       });
     }
@@ -972,6 +1021,7 @@ function hideStageRewardVideo() {
   const video = elements.stageRewardVideo;
   video.pause();
   video.classList.add("hidden");
+  video.muted = true;
   video.onerror = null;
   video.removeAttribute("src");
   video.load();
@@ -1359,6 +1409,90 @@ function markInteraction(reason) {
     state.prompt.shownCount = 0;
     state.lastInteractionAt = performance.now();
   }
+}
+
+function handleKeyboardInput(event) {
+  if (isEditableTarget(event.target)) {
+    return;
+  }
+
+  const action = resolveKeyboardAction(event);
+  if (!action) {
+    return;
+  }
+
+  if (action.type === "digit") {
+    if (state.phase !== "answering") {
+      return;
+    }
+    event.preventDefault();
+    chooseInput(action.value);
+    markInteraction("input");
+    return;
+  }
+
+  if (action.type === "backspace") {
+    if (state.phase !== "answering") {
+      return;
+    }
+    event.preventDefault();
+    clearOneDigit();
+    markInteraction("clear");
+    return;
+  }
+
+  if (action.type === "enter") {
+    if (state.phase === "answering") {
+      event.preventDefault();
+      submitAnswer();
+      markInteraction("submit");
+      return;
+    }
+
+    if (state.phase === "waiting-next") {
+      event.preventDefault();
+      advanceAfterManualNext();
+    }
+  }
+}
+
+function resolveKeyboardAction(event) {
+  if (/^[0-9]$/.test(event.key)) {
+    return { type: "digit", value: event.key };
+  }
+
+  if (event.code && /^Numpad[0-9]$/.test(event.code)) {
+    return { type: "digit", value: event.code.slice(-1) };
+  }
+
+  if (event.key === "Backspace") {
+    return { type: "backspace" };
+  }
+
+  if (event.key === "Enter" || event.code === "NumpadEnter") {
+    return { type: "enter" };
+  }
+
+  return null;
+}
+
+function isEditableTarget(target) {
+  if (!(target instanceof Element)) {
+    return false;
+  }
+
+  const tagName = target.tagName;
+  if (tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT") {
+    return true;
+  }
+
+  return target.isContentEditable;
+}
+
+function clearOneDigit() {
+  state.currentInput = state.currentInput.length <= 1 ? "" : state.currentInput.slice(0, -1);
+  renderInputPreview();
+  syncSelectedNumberButton();
 }
 
 function chooseInput(value) {
