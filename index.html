@@ -38,6 +38,7 @@
       <div class="question-meta">
         <span id="questionCount">A 热身关 第 1 / 8 题</span>
         <div class="live-score">
+          <span class="score-pill timer">时 <b id="timeLeft" aria-label="家长参考倒计时">12.0s</b></span>
           <span class="score-pill ok">对 <b id="correctCount">0</b></span>
           <span class="score-pill wrong">错 <b id="wrongCount">0</b></span>
           <span class="score-pill help">帮 <b id="assistCount">0</b></span>
@@ -63,18 +64,6 @@
         <button id="clearBtn" type="button" class="action-btn">删除</button>
         <button id="submitBtn" type="button" class="action-btn primary">提交</button>
         <button id="nextBtn" type="button" class="action-btn next hidden">下一题</button>
-      </div>
-    </section>
-
-    <section class="timer-panel" aria-label="节奏提示">
-      <div class="timer-head">
-        <span>云朵朋友</span>
-        <strong id="timeLeft" class="parent-timer" aria-label="家长参考倒计时">12.0s</strong>
-      </div>
-
-      <div id="cloudFriend" class="cloud-friend cloud-green" aria-hidden="true">
-        <span id="cloudFace" class="cloud-face">😊</span>
-        <span id="cloudText">云朵在陪你想一想</span>
       </div>
     </section>
   </main>

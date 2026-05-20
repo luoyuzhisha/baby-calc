@@ -43,6 +43,7 @@ const CLOUD_THRESHOLDS = {
   greenEnd: 0.55,
   midEnd: 0.25,
 };
+const RED_ZONE_RATIO = CLOUD_THRESHOLDS.midEnd;
 const GENTLE_PROMPT_THRESHOLD = 2;
 const BREAK_DURATION_SEC = 30;
 const MAX_ANSWER_DIGITS = 2;
@@ -195,9 +196,6 @@ const elements = {
   assistCount: document.getElementById("assistCount"),
 
   timeLeft: document.getElementById("timeLeft"),
-  cloudFriend: document.getElementById("cloudFriend"),
-  cloudFace: document.getElementById("cloudFace"),
-  cloudText: document.getElementById("cloudText"),
 
   gentlePromptModal: document.getElementById("gentlePromptModal"),
   gentleContinueBtn: document.getElementById("gentleContinueBtn"),
@@ -1142,7 +1140,7 @@ function startQuestionTimer() {
     const remainingMs = Math.max(0, totalMs - elapsed);
     const ratio = remainingMs / totalMs;
 
-    renderTimerVisuals(remainingMs, totalMs, ratio);
+    renderTimerVisuals(remainingMs, ratio);
     maybeTriggerAutoAssist(ratio);
     maybeTriggerGentlePrompt(now);
 
@@ -1159,45 +1157,14 @@ function stopQuestionTimer() {
   }
 }
 
-function renderTimerVisuals(remainingMs, totalMs, ratio) {
-  const clamped = Math.max(0, Math.min(1, ratio));
+function renderTimerVisuals(remainingMs, ratio) {
   elements.timeLeft.textContent = `${(remainingMs / 1000).toFixed(1)}s`;
 
-  if (clamped > CLOUD_THRESHOLDS.greenEnd) {
-    setCloudState("green");
-  } else if (clamped > CLOUD_THRESHOLDS.midEnd) {
-    setCloudState("mid");
-  } else {
-    setCloudState("red");
-  }
-
   if (remainingMs <= 0) {
-    setCloudState("red");
     if (!state.assist.binaryShown) {
       showBinaryChoice();
     }
   }
-}
-
-function setCloudState(stage) {
-  elements.cloudFriend.classList.remove("cloud-green", "cloud-mid", "cloud-red");
-  if (stage === "green") {
-    elements.cloudFriend.classList.add("cloud-green");
-    elements.cloudFace.textContent = "😊";
-    elements.cloudText.textContent = "云朵在陪你想一想";
-    return;
-  }
-
-  if (stage === "mid") {
-    elements.cloudFriend.classList.add("cloud-mid");
-    elements.cloudFace.textContent = "🙂";
-    elements.cloudText.textContent = "云朵慢慢飘走啦";
-    return;
-  }
-
-  elements.cloudFriend.classList.add("cloud-red");
-  elements.cloudFace.textContent = "😮";
-  elements.cloudText.textContent = "云朵快飘走了，看看小提示";
 }
 
 function maybeTriggerAutoAssist(ratio) {
@@ -1580,8 +1547,11 @@ function onCorrectAnswer(elapsedMs) {
   modeStats.correct += 1;
   modeStats.totalMs += elapsedMs;
 
-  const solvedInRedWithoutAssist =
-    elements.cloudFriend.classList.contains("cloud-red") && !state.assist.used;
+  const questionElapsedMs = Math.max(0, performance.now() - state.questionStartAt);
+  const questionRatio = state.settings.questionDurationMs > 0
+    ? Math.max(0, 1 - questionElapsedMs / state.settings.questionDurationMs)
+    : 0;
+  const solvedInRedWithoutAssist = questionRatio <= RED_ZONE_RATIO && !state.assist.used;
 
   const feedbackLine = solvedInRedWithoutAssist
     ? pickFeedbackLine("redSoloCorrect")
