@@ -41,13 +41,7 @@
           <span class="score-pill timer">时 <b id="timeLeft" aria-label="家长参考倒计时">12.0s</b></span>
           <span class="score-pill ok">对 <b id="correctCount">0</b></span>
           <span class="score-pill wrong">错 <b id="wrongCount">0</b></span>
-          <span class="score-pill help">帮 <b id="assistCount">0</b></span>
         </div>
-      </div>
-
-      <div class="sprite-row" aria-live="polite">
-        <span class="sprite-avatar" aria-hidden="true">🧚</span>
-        <p id="spriteLine" class="sprite-line">小挑战精灵：准备好了吗？</p>
       </div>
 
       <p id="questionText" class="question-text">0 + 0 = ?</p>
@@ -55,7 +49,7 @@
       <p id="statusText" class="status-line status-info">慢慢来，我们一起完成。</p>
       <p id="assistHint" class="assist-hint hidden" aria-live="polite"></p>
       <div id="binaryChoices" class="binary-choices hidden" aria-label="二选一帮助"></div>
-      <div id="lightReward" class="light-reward hidden" aria-hidden="true">⭐</div>
+      <div id="lightReward" class="light-reward hidden" aria-hidden="true"></div>
     </section>
 
     <section class="keyboard-panel" aria-label="数字键盘">
@@ -118,9 +112,7 @@
       <div class="summary-grid">
         <div><span>完成关卡</span><strong id="finalStages">0</strong></div>
         <div><span>正确率</span><strong id="finalAccuracy">0%</strong></div>
-        <div><span>勇气星</span><strong id="finalCourage">-</strong></div>
-        <div><span>策略星</span><strong id="finalStrategy">-</strong></div>
-        <div><span>进步星</span><strong id="finalProgress">-</strong></div>
+        <div><span>平均耗时</span><strong id="finalAvgTime">0.0s</strong></div>
       </div>
       <button id="restartBtn" type="button" class="action-btn primary restart-btn">再来一轮</button>
     </div>

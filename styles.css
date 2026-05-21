@@ -205,11 +205,6 @@ body {
   color: #b44024;
 }
 
-.score-pill.help {
-  background: rgba(93, 177, 255, 0.18);
-  color: #1d5f9b;
-}
-
 .score-pill.timer {
   background: rgba(247, 162, 97, 0.18);
   color: #8b5619;
@@ -217,33 +212,6 @@ body {
 
 .score-pill.timer b {
   font-variant-numeric: tabular-nums;
-}
-
-.sprite-row {
-  margin-top: 10px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  border-radius: 14px;
-  background: #f7fbff;
-  border: 1px solid rgba(46, 72, 109, 0.15);
-  padding: 8px 10px;
-}
-
-.sprite-avatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: #ecf5ff;
-  display: grid;
-  place-items: center;
-  font-size: 1.1rem;
-}
-
-.sprite-line {
-  margin: 0;
-  color: #36516e;
-  font-size: 0.98rem;
 }
 
 .question-text {
@@ -344,6 +312,10 @@ body {
   font-size: 1.8rem;
   background: rgba(255, 231, 166, 0.95);
   animation: burst 0.4s ease;
+}
+
+.light-reward.fast {
+  color: #f29a1a;
 }
 
 .keyboard-panel {
@@ -552,7 +524,7 @@ body {
 .summary-grid {
   margin-top: 12px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 10px;
   margin-bottom: 16px;
 }

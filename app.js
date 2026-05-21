@@ -49,8 +49,18 @@ const BREAK_DURATION_SEC = 30;
 const MAX_ANSWER_DIGITS = 2;
 const LIGHT_REWARD_DURATION_MS = 1500;
 const AUTO_NEXT_DELAY_AFTER_CORRECT_MS = LIGHT_REWARD_DURATION_MS;
-const STAGE_VIDEO_MIN = 1;
-const STAGE_VIDEO_MAX = 12;
+const FAST_CORRECT_THRESHOLD_MS = 5000;
+const STAGE_REWARD_INDEX_MIN = 1;
+const STAGE_VIDEO_MAX = 17;
+const STAGE_GIF_MAX = 11;
+const STAGE_REWARD_VIDEO_INDEXES = Array.from(
+  { length: STAGE_VIDEO_MAX - STAGE_REWARD_INDEX_MIN + 1 },
+  (_, index) => STAGE_REWARD_INDEX_MIN + index,
+);
+const STAGE_REWARD_GIF_INDEXES = Array.from(
+  { length: STAGE_GIF_MAX - STAGE_REWARD_INDEX_MIN + 1 },
+  (_, index) => STAGE_REWARD_INDEX_MIN + index,
+);
 const REWARD_ANIMATION_MODE_VIDEO = "video";
 const REWARD_ANIMATION_MODE_GIF = "gif";
 const STAGE_REWARD_DURATION_MS = 30000;
@@ -60,6 +70,7 @@ const QUESTION_DURATION_MAX_SEC = 90;
 const QUESTION_DURATION_STEP_SEC = 10;
 const SOUND_RIGHT_URL = "./sound/right.wav";
 const SOUND_ERROR_URL = "./sound/error.wav";
+const SOUND_UNBELIEVABLE_URL = "./sound/unbelievable.wav";
 
 const SPRITE_LINES = {
   sessionStart: "准备好了吗？我们先热身！",
@@ -161,8 +172,11 @@ const state = {
   ui: {
     spriteLineKey: "",
     rewardTimerId: null,
-    rewardSkippable: false,
-    rewardAnimationIndex: STAGE_VIDEO_MIN,
+    rewardAnimationIndex: STAGE_REWARD_INDEX_MIN,
+    lastRewardAnimationIndexByMode: {
+      video: null,
+      gif: null,
+    },
     lightRewardTimerId: null,
   },
 };
@@ -193,7 +207,6 @@ const elements = {
 
   correctCount: document.getElementById("correctCount"),
   wrongCount: document.getElementById("wrongCount"),
-  assistCount: document.getElementById("assistCount"),
 
   timeLeft: document.getElementById("timeLeft"),
 
@@ -217,9 +230,7 @@ const elements = {
   summaryText: document.getElementById("summaryText"),
   finalStages: document.getElementById("finalStages"),
   finalAccuracy: document.getElementById("finalAccuracy"),
-  finalCourage: document.getElementById("finalCourage"),
-  finalStrategy: document.getElementById("finalStrategy"),
-  finalProgress: document.getElementById("finalProgress"),
+  finalAvgTime: document.getElementById("finalAvgTime"),
   fireworkBurst: document.getElementById("fireworkBurst"),
   restartBtn: document.getElementById("restartBtn"),
 };
@@ -419,6 +430,7 @@ function bindEvents() {
       persistSettings();
       syncRewardAnimationModeSelect();
       if (!elements.rewardOverlay.classList.contains("hidden")) {
+        state.ui.rewardAnimationIndex = pickRandomStageRewardIndex(state.settings.rewardAnimationMode);
         renderStageRewardMedia(state.currentStageId, state.ui.rewardAnimationIndex);
       }
     });
@@ -441,15 +453,6 @@ function bindEvents() {
   });
 
   elements.rewardSkipBtn.addEventListener("click", () => {
-    closeRewardOverlay();
-    proceedAfterReward();
-  });
-
-  elements.rewardOverlay.addEventListener("click", (event) => {
-    if (!state.ui.rewardSkippable) {
-      return;
-    }
-
     closeRewardOverlay();
     proceedAfterReward();
   });
@@ -681,7 +684,7 @@ function resetSessionState() {
   state.session.recoveryQueue = [];
   state.session.consecutiveCorrect = 0;
   state.session.currentStageMap = {
-    A: { done: false, asked: 0, correct: 0 },
+    A: { done: false, asked: 0, correct: 0, hadZeroOperand: false },
     B: { done: false, asked: 0, correct: 0 },
     C: { done: false, asked: 0, correct: 0 },
   };
@@ -802,8 +805,15 @@ function nextQuestion() {
   const mode = QUESTION_MODE_OPTIONS[modeId];
   state.stageQuestionIndex += 1;
   state.session.totalQuestions += 1;
+  const aZeroAllowed = stageId === "A" && !state.session.currentStageMap[stageId].hadZeroOperand;
+  if (aZeroAllowed) {
+    state.session.currentStageMap[stageId].hadZeroOperand = true;
+  }
   state.session.currentStageMap[stageId].asked += 1;
-  state.currentQuestion = generateQuestion(state.previousSignature, mode.rangeMax, mode.operator);
+  const minOperand = aZeroAllowed ? 0 : 1;
+  state.currentQuestion = stageId === "C"
+    ? generateStageCQuestion(state.previousSignature)
+    : generateQuestion(state.previousSignature, mode.rangeMax, mode.operator, minOperand);
   state.previousSignature = state.currentQuestion.signature;
   state.currentInput = "";
   state.phase = "answering";
@@ -868,10 +878,9 @@ function completeCurrentStage() {
 function showStageReward(stageId, text) {
   elements.rewardTitle.textContent = `${STAGE_CONFIG[stageId].title} 完成`;
   elements.rewardText.textContent = text;
-  state.ui.rewardAnimationIndex = pickRandomStageVideoIndex();
+  state.ui.rewardAnimationIndex = pickRandomStageRewardIndex(state.settings.rewardAnimationMode);
   renderStageRewardMedia(stageId, state.ui.rewardAnimationIndex);
   elements.rewardOverlay.classList.remove("hidden");
-  state.ui.rewardSkippable = true;
 
   if (state.ui.rewardTimerId) {
     window.clearTimeout(state.ui.rewardTimerId);
@@ -885,7 +894,6 @@ function showStageReward(stageId, text) {
 
 function closeRewardOverlay() {
   elements.rewardOverlay.classList.add("hidden");
-  state.ui.rewardSkippable = false;
   hideStageRewardMedia();
 
   if (state.ui.rewardTimerId) {
@@ -935,7 +943,7 @@ function renderStageRewardVideo(index) {
 
   const video = elements.stageRewardVideo;
   const preferredSrc = buildStageRewardSrc(index, REWARD_ANIMATION_MODE_VIDEO);
-  const fallbackSrc = buildStageRewardSrc(STAGE_VIDEO_MIN, REWARD_ANIMATION_MODE_VIDEO);
+  const fallbackSrc = buildStageRewardSrc(getStageRewardFallbackIndex(REWARD_ANIMATION_MODE_VIDEO), REWARD_ANIMATION_MODE_VIDEO);
   hideStageRewardGif();
 
   const playSource = (src, isFallback) => {
@@ -986,7 +994,7 @@ function renderStageRewardGif(index) {
 
   const gif = elements.stageRewardGif;
   const preferredSrc = buildStageRewardSrc(index, REWARD_ANIMATION_MODE_GIF);
-  const fallbackSrc = buildStageRewardSrc(STAGE_VIDEO_MIN, REWARD_ANIMATION_MODE_GIF);
+  const fallbackSrc = buildStageRewardSrc(getStageRewardFallbackIndex(REWARD_ANIMATION_MODE_GIF), REWARD_ANIMATION_MODE_GIF);
   hideStageRewardVideo();
 
   const showSource = (src, isFallback) => {
@@ -1037,8 +1045,31 @@ function hideStageRewardGif() {
   gif.removeAttribute("src");
 }
 
-function pickRandomStageVideoIndex() {
-  return randomIntInRange(STAGE_VIDEO_MIN, STAGE_VIDEO_MAX);
+function pickRandomStageRewardIndex(mode) {
+  const rewardMode = normalizeRewardAnimationMode(mode);
+  const indexes = getStageRewardIndexes(rewardMode);
+  if (indexes.length === 0) {
+    return STAGE_REWARD_INDEX_MIN;
+  }
+
+  const lastIndex = state.ui.lastRewardAnimationIndexByMode[rewardMode];
+  const candidateIndexes = indexes.length > 1
+    ? indexes.filter((index) => index !== lastIndex)
+    : indexes;
+  const selectedIndex = candidateIndexes[randomIntInRange(0, candidateIndexes.length - 1)];
+  state.ui.lastRewardAnimationIndexByMode[rewardMode] = selectedIndex;
+  return selectedIndex;
+}
+
+function getStageRewardIndexes(mode) {
+  return mode === REWARD_ANIMATION_MODE_GIF
+    ? STAGE_REWARD_GIF_INDEXES
+    : STAGE_REWARD_VIDEO_INDEXES;
+}
+
+function getStageRewardFallbackIndex(mode) {
+  const indexes = getStageRewardIndexes(mode);
+  return indexes.length > 0 ? indexes[0] : STAGE_REWARD_INDEX_MIN;
 }
 
 function buildStageRewardSrc(index, mode) {
@@ -1109,6 +1140,10 @@ function renderQuestion() {
 }
 
 function setSpriteLine(lineKeyOrText) {
+  if (!elements.spriteLine) {
+    return;
+  }
+
   if (SPRITE_LINES[lineKeyOrText]) {
     if (state.ui.spriteLineKey === lineKeyOrText) {
       return;
@@ -1141,7 +1176,6 @@ function startQuestionTimer() {
     const ratio = remainingMs / totalMs;
 
     renderTimerVisuals(remainingMs, ratio);
-    maybeTriggerAutoAssist(ratio);
     maybeTriggerGentlePrompt(now);
 
     state.timer.rafId = window.requestAnimationFrame(tick);
@@ -1159,105 +1193,6 @@ function stopQuestionTimer() {
 
 function renderTimerVisuals(remainingMs, ratio) {
   elements.timeLeft.textContent = `${(remainingMs / 1000).toFixed(1)}s`;
-
-  if (remainingMs <= 0) {
-    if (!state.assist.binaryShown) {
-      showBinaryChoice();
-    }
-  }
-}
-
-function maybeTriggerAutoAssist(ratio) {
-  if (ratio > CLOUD_THRESHOLDS.midEnd) {
-    return;
-  }
-
-  if (state.assist.splitShown) {
-    return;
-  }
-
-  showSplitAssist();
-}
-
-function showSplitAssist() {
-  const q = state.currentQuestion;
-  const hint = buildSplitHint(q.left, q.operator, q.right);
-  state.assist.used = true;
-  state.assist.splitShown = true;
-
-  elements.assistHint.textContent = hint;
-  elements.assistHint.classList.remove("hidden");
-  setStatus("help", "小提示来了，继续试试看。");
-  increaseAssistStats();
-}
-
-function buildSplitHint(left, operator, right) {
-  if (operator === "+") {
-    const rest = left >= 10 ? left - 10 : right;
-    if (left >= 10) {
-      return `小提示：${left} 可以看成 10 和 ${rest}，再加 ${right}。`;
-    }
-    return `小提示：先算 ${left} + ${Math.min(right, 10 - left)}，再加剩下的。`;
-  }
-
-  if (left >= 10 && right <= 9) {
-    return `小提示：${left} - ${right} 可以先算 ${left} - ${Math.min(right, 5)}，再减剩下的。`;
-  }
-
-  return `小提示：你可以先把 ${right} 分成两小步，再慢慢减。`;
-}
-
-function showBinaryChoice() {
-  if (state.assist.binaryShown || state.phase !== "answering") {
-    return;
-  }
-
-  const answer = state.currentQuestion.answer;
-  const wrongOption = pickNearbyWrongOption(answer);
-  const options = shuffle([answer, wrongOption]);
-
-  elements.binaryChoices.innerHTML = "";
-  options.forEach((value) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "binary-choice-btn";
-    button.textContent = `${value}`;
-    button.addEventListener("click", () => {
-      if (state.phase !== "answering") {
-        return;
-      }
-
-      state.currentInput = String(value);
-      renderInputPreview();
-      syncSelectedNumberButton();
-      submitAnswer();
-    });
-    elements.binaryChoices.appendChild(button);
-  });
-
-  state.assist.used = true;
-  state.assist.binaryShown = true;
-  elements.binaryChoices.classList.remove("hidden");
-  setStatus("help", "选一个你觉得对的答案吧。");
-  increaseAssistStats();
-}
-
-function pickNearbyWrongOption(answer) {
-  const usedAnswers = state.session.questionLogs.slice(-2).map((item) => item.answer);
-
-  for (let delta = 1; delta <= 3; delta += 1) {
-    const candidateUp = answer + delta;
-    if (!usedAnswers.includes(candidateUp)) {
-      return candidateUp;
-    }
-
-    const candidateDown = Math.max(0, answer - delta);
-    if (!usedAnswers.includes(candidateDown) && candidateDown !== answer) {
-      return candidateDown;
-    }
-  }
-
-  return answer + 1;
 }
 
 function maybeTriggerGentlePrompt(now) {
@@ -1501,18 +1436,6 @@ function resetAssistUI() {
   elements.binaryChoices.innerHTML = "";
 }
 
-function increaseAssistStats() {
-  if (state.assist.counted) {
-    return;
-  }
-
-  state.session.assistCount += 1;
-  const modeStats = state.session.modeStats[state.currentModeId];
-  modeStats.assist += 1;
-  state.assist.counted = true;
-  renderScoreBoard();
-}
-
 function submitAnswer() {
   if (state.phase !== "answering") {
     return;
@@ -1537,7 +1460,8 @@ function submitAnswer() {
 
 function onCorrectAnswer(elapsedMs) {
   stopQuestionTimer();
-  playAnswerSound("right");
+  const isFastCorrect = elapsedMs < FAST_CORRECT_THRESHOLD_MS;
+  playAnswerSound(isFastCorrect ? "unbelievable" : "right");
   state.session.correct += 1;
   state.session.consecutiveCorrect += 1;
   state.session.currentStageMap[state.currentStageId].correct += 1;
@@ -1562,7 +1486,7 @@ function onCorrectAnswer(elapsedMs) {
   setStatus("correct", feedbackLine);
 
   if (!state.assist.used && !state.session.recoveryMode) {
-    showLightReward();
+    showLightReward(isFastCorrect ? "fast" : "star");
   }
 
   logQuestion({
@@ -1629,8 +1553,11 @@ function queueNextQuestion(delayMs = 750) {
   }, delayMs);
 }
 
-function showLightReward() {
+function showLightReward(type = "star") {
   hideLightReward();
+  const isFastReward = type === "fast";
+  elements.lightReward.textContent = isFastReward ? "😄" : "⭐";
+  elements.lightReward.classList.toggle("fast", isFastReward);
   elements.lightReward.classList.remove("hidden");
   state.ui.lightRewardTimerId = window.setTimeout(() => {
     elements.lightReward.classList.add("hidden");
@@ -1643,6 +1570,8 @@ function hideLightReward() {
     window.clearTimeout(state.ui.lightRewardTimerId);
     state.ui.lightRewardTimerId = null;
   }
+  elements.lightReward.textContent = "⭐";
+  elements.lightReward.classList.remove("fast");
   elements.lightReward.classList.add("hidden");
 }
 
@@ -1693,7 +1622,6 @@ function setAnswerControlsEnabled(enabled) {
 function renderScoreBoard() {
   elements.correctCount.textContent = String(state.session.correct);
   elements.wrongCount.textContent = String(state.session.wrong);
-  elements.assistCount.textContent = String(state.session.assistCount);
 }
 
 function finishSession() {
@@ -1711,12 +1639,11 @@ function finishSession() {
   const accuracy = state.session.totalQuestions > 0
     ? Math.round((state.session.correct / state.session.totalQuestions) * 100)
     : 0;
+  const averageTimeMs = getAverageQuestionTimeMs();
 
   elements.finalStages.textContent = `${state.session.stagesDone}`;
   elements.finalAccuracy.textContent = `${accuracy}%`;
-  elements.finalCourage.textContent = state.session.challengeAttempted ? "勇敢" : "稳定";
-  elements.finalStrategy.textContent = state.session.assistCount > 0 ? "会用提示" : "独立作答";
-  elements.finalProgress.textContent = buildProgressStarLabel(accuracy);
+  elements.finalAvgTime.textContent = `${(averageTimeMs / 1000).toFixed(1)}s`;
   elements.summaryText.textContent = buildSummaryText(accuracy);
 
   elements.summaryModal.classList.remove("hidden");
@@ -1746,7 +1673,12 @@ function playAnswerSound(type) {
     return;
   }
 
-  const src = type === "right" ? SOUND_RIGHT_URL : SOUND_ERROR_URL;
+  let src = SOUND_ERROR_URL;
+  if (type === "unbelievable") {
+    src = SOUND_UNBELIEVABLE_URL;
+  } else if (type === "right") {
+    src = SOUND_RIGHT_URL;
+  }
   if (!src) {
     return;
   }
@@ -1790,18 +1722,13 @@ function buildSummaryText(accuracy) {
   return "今天坚持完成了训练，已经很厉害。";
 }
 
-function buildProgressStarLabel(currentAccuracy) {
-  const recent = getRecentRecords(1);
-  const previous = recent.length > 0 ? Number(recent[recent.length - 1].accuracy || 0) : currentAccuracy;
-  if (currentAccuracy >= previous + 5) {
-    return "上升";
+function getAverageQuestionTimeMs() {
+  if (state.session.questionLogs.length === 0) {
+    return 0;
   }
 
-  if (currentAccuracy <= previous - 5) {
-    return "蓄力";
-  }
-
-  return "稳定";
+  const totalTimeMs = state.session.questionLogs.reduce((sum, item) => sum + Number(item.timeMs || 0), 0);
+  return totalTimeMs / state.session.questionLogs.length;
 }
 
 function isStageQualifiedForProgress(stageId) {
@@ -1869,18 +1796,17 @@ function logQuestion(payload) {
     redSolvedWithoutAssist: payload.redSolvedWithoutAssist,
   });
 }
-
-function generateQuestion(previousSignature, maxRange, operator) {
+function generateQuestion(previousSignature, maxRange, operator, minOperand = 0) {
   for (let attempt = 0; attempt < 48; attempt += 1) {
     let left;
     let right;
 
     if (operator === "+") {
-      left = randomInt(maxRange);
-      right = randomInt(maxRange - left);
+      left = randomIntInRange(minOperand, maxRange - minOperand);
+      right = randomIntInRange(minOperand, maxRange - left);
     } else if (operator === "-") {
-      left = randomInt(maxRange);
-      right = randomInt(left);
+      left = randomIntInRange(minOperand, maxRange);
+      right = randomIntInRange(minOperand, left);
     } else {
       continue;
     }
@@ -1894,10 +1820,11 @@ function generateQuestion(previousSignature, maxRange, operator) {
   }
 
   const fallbackOperator = operator === "-" ? "-" : "+";
-  const fallbackLeft = Math.min(6, maxRange);
-  const fallbackRight = fallbackOperator === "+"
-    ? Math.min(2, maxRange - fallbackLeft)
-    : Math.min(2, fallbackLeft);
+  const fallbackLeft = Math.max(minOperand, Math.min(6, maxRange));
+  const fbMaxRight = fallbackOperator === "+"
+    ? maxRange - fallbackLeft
+    : fallbackLeft;
+  const fallbackRight = Math.max(minOperand, Math.min(2, fbMaxRight));
   const fallbackAnswer = fallbackOperator === "+"
     ? fallbackLeft + fallbackRight
     : fallbackLeft - fallbackRight;
@@ -1908,6 +1835,32 @@ function generateQuestion(previousSignature, maxRange, operator) {
     right: fallbackRight,
     answer: fallbackAnswer,
     signature: `${fallbackLeft}${fallbackOperator}${fallbackRight}`,
+  };
+}
+
+function generateStageCQuestion(previousSignature) {
+  const operator = "-";
+  for (let attempt = 0; attempt < 48; attempt += 1) {
+    const left = randomIntInRange(11, 19);
+    const right = randomIntInRange(4, 9);
+    const answer = left - right;
+    const signature = `${left}${operator}${right}`;
+
+    if (answer <= 3) {
+      continue;
+    }
+
+    if (signature !== previousSignature) {
+      return { left, operator, right, answer, signature };
+    }
+  }
+
+  return {
+    left: 15,
+    operator,
+    right: 6,
+    answer: 9,
+    signature: `15${operator}6`,
   };
 }
 
