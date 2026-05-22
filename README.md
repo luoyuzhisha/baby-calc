@@ -21,7 +21,43 @@
 
 ## 快速运行
 
+### 方式 1：直接打开静态页面
+
 直接在浏览器打开 `index.html`。
+
+### 方式 2：使用 Spring Boot 启动
+
+项目已支持作为 Spring Boot 静态站点运行。
+
+默认配置：
+
+- 监听地址：`0.0.0.0`
+- 端口：`8080`
+
+启动后可通过以下地址访问：
+
+- 本机访问：`http://localhost:8080/baby-calc/`
+- 局域网其他机器访问：`http://服务器IP:8080/baby-calc/`
+
+推荐启动方式：
+
+```bash
+mvn spring-boot:run
+```
+
+或打包后运行：
+
+```bash
+mvn package
+java -jar target/baby-calc-0.0.1-SNAPSHOT.jar
+```
+
+说明：
+
+- 现有前端静态资源保留在项目根目录
+- Maven 构建时会自动把 `index.html`、`app.js`、`styles.css`、`img/`、`sound/`、`video/` 一并复制到 Spring Boot 应用的静态资源目录中
+- Maven 依赖缓存已配置到项目内的 `.mvn/repository/`，避免依赖本机 `~/.m2` 写权限
+- 浏览器训练记录仍保存在各自设备的 `localStorage` 中，不会跨设备同步
 
 ## 资源准备（重要）
 
@@ -47,6 +83,9 @@ baby-calc/
 - `index.html`：页面结构与各类浮层锚点
 - `styles.css`：视觉样式、动画与响应式布局
 - `app.js`：状态机、出题、帮助、计时、奖励与本地持久化
+- `pom.xml`：Spring Boot / Maven 构建配置
+- `src/main/java/com/babycalc/BabyCalcApplication.java`：Spring Boot 启动入口
+- `src/main/resources/application.properties`：服务监听地址与端口配置
 
 ## 行为说明
 

@@ -1,1 +1,3 @@
 img/
+target/
+.mvn/repository/
