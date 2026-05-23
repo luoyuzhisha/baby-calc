@@ -177,12 +177,14 @@ const state = {
       video: null,
       gif: null,
     },
+    stageDetailsExpanded: true,
     lightRewardTimerId: null,
   },
 };
 
 const elements = {
   stageTitle: document.getElementById("stageTitle"),
+  stageChips: document.getElementById("stageChips"),
   stageChipA: document.getElementById("stageChipA"),
   stageChipB: document.getElementById("stageChipB"),
   stageChipC: document.getElementById("stageChipC"),
@@ -381,6 +383,18 @@ function mountNumberButtons() {
 }
 
 function bindEvents() {
+  if (elements.stageTitle) {
+    elements.stageTitle.addEventListener("click", toggleStageDetails);
+    elements.stageTitle.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") {
+        return;
+      }
+
+      event.preventDefault();
+      toggleStageDetails();
+    });
+  }
+
   elements.answerPad.addEventListener("click", (event) => {
     const target = event.target.closest("button[data-value]");
     if (!target || state.phase !== "answering") {
@@ -645,6 +659,7 @@ function startSession() {
   hideLightReward();
   hideNextButton();
 
+  applyStageDetailsVisibility();
   setSpriteLine("sessionStart");
   renderScoreBoard();
   renderStageChips();
@@ -1122,6 +1137,26 @@ function renderStageChips() {
   renderStageChip(elements.stageChipA, "A");
   renderStageChip(elements.stageChipB, "B");
   renderStageChip(elements.stageChipC, "C");
+}
+
+function toggleStageDetails() {
+  state.ui.stageDetailsExpanded = !state.ui.stageDetailsExpanded;
+  applyStageDetailsVisibility();
+}
+
+function applyStageDetailsVisibility() {
+  const isExpanded = state.ui.stageDetailsExpanded;
+  if (elements.stageTitle) {
+    elements.stageTitle.setAttribute("aria-expanded", String(isExpanded));
+  }
+
+  if (elements.stageChips) {
+    elements.stageChips.classList.toggle("hidden", !isExpanded);
+  }
+
+  if (elements.stageMeta) {
+    elements.stageMeta.classList.toggle("hidden", !isExpanded);
+  }
 }
 
 function renderStageChip(element, stageId) {

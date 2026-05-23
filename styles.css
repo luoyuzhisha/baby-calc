@@ -88,6 +88,17 @@ body {
   font-size: 1.14rem;
 }
 
+.stage-title-toggle {
+  cursor: pointer;
+  user-select: none;
+}
+
+.stage-title-toggle:focus-visible {
+  outline: 2px solid rgba(42, 157, 143, 0.45);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
 .parent-controls {
   display: inline-flex;
   flex-wrap: wrap;

@@ -27,7 +27,7 @@
 
 ### 方式 2：使用 Spring Boot 启动
 
-项目已支持作为 Spring Boot 静态站点运行。
+项目已支持作为 Spring Boot + Gradle 静态站点运行。
 
 默认配置：
 
@@ -42,21 +42,21 @@
 推荐启动方式：
 
 ```bash
-mvn spring-boot:run
+./gradlew bootRun
 ```
 
 或打包后运行：
 
 ```bash
-mvn package
-java -jar target/baby-calc-0.0.1-SNAPSHOT.jar
+./gradlew bootJar
+java -jar build/libs/baby-calc-0.0.1-SNAPSHOT.jar
 ```
 
 说明：
 
 - 现有前端静态资源保留在项目根目录
-- Maven 构建时会自动把 `index.html`、`app.js`、`styles.css`、`img/`、`sound/`、`video/` 一并复制到 Spring Boot 应用的静态资源目录中
-- Maven 依赖缓存已配置到项目内的 `.mvn/repository/`，避免依赖本机 `~/.m2` 写权限
+- Gradle 构建时会自动把 `index.html`、`app.js`、`styles.css`、`img/`、`sound/`、`video/` 一并复制到 Spring Boot 应用的静态资源目录中
+- 如需使用本机 Gradle，可直接运行 `/opt/homebrew/bin/gradle bootRun`
 - 浏览器训练记录仍保存在各自设备的 `localStorage` 中，不会跨设备同步
 
 ## 资源准备（重要）
@@ -83,7 +83,8 @@ baby-calc/
 - `index.html`：页面结构与各类浮层锚点
 - `styles.css`：视觉样式、动画与响应式布局
 - `app.js`：状态机、出题、帮助、计时、奖励与本地持久化
-- `pom.xml`：Spring Boot / Maven 构建配置
+- `build.gradle`：Spring Boot / Gradle 构建配置
+- `settings.gradle`：Gradle 项目名称配置
 - `src/main/java/com/babycalc/BabyCalcApplication.java`：Spring Boot 启动入口
 - `src/main/resources/application.properties`：服务监听地址与端口配置
 

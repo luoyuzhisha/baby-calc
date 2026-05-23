@@ -1,3 +1,5 @@
 img/
 target/
-.mvn/repository/
+.mvn/
+.gradle/
+build/
