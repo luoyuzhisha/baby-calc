@@ -1,5 +1,14 @@
 img/
+
+# 媒体素材体积大，不入版本库，本地自行同步
+video/
+sound/
+
+# 构建产物
 target/
 .mvn/
 .gradle/
 build/
+
+# WorkBuddy 工作区数据
+.workbuddy/

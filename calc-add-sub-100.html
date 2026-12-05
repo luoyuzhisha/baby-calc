@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>100 以内加减法</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles-100.css">
+</head>
+<body>
+  <main class="app-shell shell-100">
+    <!-- 标题区 -->
+    <header class="panel-100 head-100">
+      <div class="head-top">
+        <a class="home-link" href="index.html" aria-label="返回选择页">←</a>
+        <h1 class="head-title">100 以内加减法</h1>
+        <div class="head-tools">
+          <button id="soundBtn" type="button" class="action-btn subtle">音效：开</button>
+          <button id="fullscreenBtn" type="button" class="action-btn subtle">全屏</button>
+        </div>
+      </div>
+      <p class="round-line">
+        <span id="roundText">第 1 轮</span>
+        <span class="dot-sep" aria-hidden="true">·</span>
+        <span id="progressText">第 1 / 10 题</span>
+      </p>
+      <div id="roundDots" class="round-dots" role="list" aria-label="本轮进度"></div>
+    </header>
+
+    <!-- 题目区 -->
+    <section class="panel-100 question-100" aria-live="polite">
+      <p id="questionText" class="question-text">0 + 0 = ?</p>
+      <p class="answer-preview">你的答案：<span id="answerPreview">_</span></p>
+      <p id="statusText" class="status-line status-info">慢慢算，不用着急。</p>
+      <div id="lightReward" class="light-100 hidden" aria-hidden="true">😄</div>
+
+      <div id="roundResult" class="round-result hidden">
+        <p id="roundResultText" class="round-result-text"></p>
+        <p id="roundResultDetail" class="round-result-detail"></p>
+        <button id="retryBtn" type="button" class="action-btn primary retry-btn">再来一轮</button>
+      </div>
+    </section>
+
+    <!-- 输入区 -->
+    <section class="panel-100 keyboard-100" aria-label="计算器键盘">
+      <div class="calculator-pad">
+        <div id="answerPad" class="digit-pad"></div>
+        <button id="clearBtn" type="button" class="action-btn calc-key key-fn">删除</button>
+        <button id="submitBtn" type="button" class="action-btn primary calc-key key-submit">提交</button>
+        <button id="nextBtn" type="button" class="action-btn next calc-key key-next" disabled>下一题</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="rewardOverlay" class="reward-overlay hidden" role="dialog" aria-modal="true" aria-label="动画片">
+    <video
+      id="rewardVideo"
+      class="reward-video"
+      playsinline
+      preload="auto"
+      disablepictureinpicture
+      controlslist="nodownload noplaybackrate nofullscreen"
+    ></video>
+    <button id="tapToPlayBtn" type="button" class="tap-play hidden">点一下播放</button>
+    <p id="rewardHint" class="reward-hint hidden">这一段还没准备好，马上开始下一轮。</p>
+  </div>
+
+  <script src="app-100.js"></script>
+</body>
+</html>

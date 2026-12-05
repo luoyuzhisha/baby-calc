@@ -1,0 +1,378 @@
+:root {
+  --round-ok: #2a9d8f;
+  --round-bad: #e76f51;
+}
+
+body {
+  overflow: hidden;
+}
+
+.shell-100 {
+  width: min(860px, 100%);
+  height: calc(100vh - 28px);
+  height: calc(100dvh - 28px);
+  max-height: 920px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+}
+
+.panel-100 {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--soft-shadow);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(3px);
+}
+
+/* 标题区 */
+.head-100 {
+  padding: 10px 14px 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.head-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-link {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f2f8ff;
+  color: #2d4f75;
+  text-decoration: none;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home-link:active {
+  transform: translateY(1px);
+}
+
+.head-title {
+  margin: 0;
+  font-size: 1.16rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #233142;
+}
+
+.head-tools {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.round-line {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.dot-sep {
+  opacity: 0.5;
+}
+
+.round-dots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.round-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 74, 98, 0.2);
+  background: #fff;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.round-dot.ok {
+  background: var(--round-ok);
+  border-color: var(--round-ok);
+}
+
+.round-dot.bad {
+  background: var(--round-bad);
+  border-color: var(--round-bad);
+}
+
+.round-dot.current {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 3px rgba(93, 177, 255, 0.28);
+}
+
+/* 题目区 */
+.question-100 {
+  position: relative;
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: auto;
+  text-align: center;
+}
+
+.question-100 .question-text {
+  margin: 0 0 8px;
+}
+
+.question-100 .answer-preview {
+  margin: 0 0 6px;
+}
+
+.question-100 .status-line {
+  margin: 4px 0 0;
+}
+
+/* 快答奖励：10 秒内答对时右上角弹一下笑脸，绝对定位，不挤动题目 */
+.light-100 {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  background: rgba(255, 231, 166, 0.95);
+  box-shadow: 0 4px 12px rgba(226, 168, 60, 0.32);
+  pointer-events: none;
+  animation: light-pop 0.35s ease;
+}
+
+@keyframes light-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 轮次结果 */
+.round-result {
+  margin-top: 16px;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  animation: rise-in 0.3s ease both;
+}
+
+.round-result-text {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #233142;
+}
+
+.round-result-detail {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.retry-btn {
+  margin-top: 12px;
+  padding: 12px 30px;
+  font-size: 1.05rem;
+}
+
+/* 输入区：常见计算器布局 */
+.keyboard-100 {
+  padding: 12px 14px 14px;
+}
+
+.calculator-pad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(50px, auto);
+  gap: 10px;
+}
+
+#answerPad {
+  display: contents;
+}
+
+.calculator-pad [data-value="7"] {
+  grid-area: 1 / 1;
+}
+
+.calculator-pad [data-value="8"] {
+  grid-area: 1 / 2;
+}
+
+.calculator-pad [data-value="9"] {
+  grid-area: 1 / 3;
+}
+
+.calculator-pad [data-value="4"] {
+  grid-area: 2 / 1;
+}
+
+.calculator-pad [data-value="5"] {
+  grid-area: 2 / 2;
+}
+
+.calculator-pad [data-value="6"] {
+  grid-area: 2 / 3;
+}
+
+.calculator-pad [data-value="1"] {
+  grid-area: 3 / 1;
+}
+
+.calculator-pad [data-value="2"] {
+  grid-area: 3 / 2;
+}
+
+.calculator-pad [data-value="3"] {
+  grid-area: 3 / 3;
+}
+
+.calculator-pad [data-value="0"] {
+  grid-area: 4 / 1 / 5 / 4;
+}
+
+.calc-key {
+  border-radius: var(--radius-md);
+  font-size: 1.02rem;
+}
+
+.key-fn {
+  grid-area: 1 / 4;
+  background: linear-gradient(180deg, #f4f8fd, #e7f0ff);
+  color: #2d4f75;
+}
+
+.key-submit {
+  grid-area: 2 / 4 / 4 / 5;
+  font-size: 1.12rem;
+}
+
+.key-next {
+  grid-area: 4 / 4;
+}
+
+.calc-key:disabled {
+  opacity: 0.42;
+}
+
+.key-next:disabled {
+  background: #edf2f9;
+  color: #93a1b1;
+  opacity: 1;
+}
+
+/* 动画片浮层 */
+.reward-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #080b10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reward-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  outline: none;
+}
+
+.reward-video::-webkit-media-controls {
+  display: none !important;
+}
+
+.tap-play {
+  position: absolute;
+  padding: 14px 28px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d2b3a;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.reward-hint {
+  position: absolute;
+  bottom: 26px;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #eaf1fa;
+  font-size: 1rem;
+}
+
+@media (max-width: 640px) {
+  .shell-100 {
+    height: calc(100vh - 20px);
+    height: calc(100dvh - 20px);
+  }
+}
+
+@media (max-width: 420px) {
+  .head-title {
+    font-size: 1.02rem;
+  }
+
+  .head-tools .action-btn {
+    padding: 7px 10px;
+    font-size: 0.85rem;
+  }
+
+  .round-dot {
+    width: 15px;
+    height: 15px;
+  }
+
+  .calculator-pad {
+    gap: 8px;
+    grid-auto-rows: minmax(44px, auto);
+  }
+
+  .calc-key,
+  .number-btn {
+    font-size: 1rem;
+    padding: 8px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .round-result,
+  .round-dot,
+  .panel-100,
+  .light-100 {
+    animation: none;
+    transition: none;
+  }
+}

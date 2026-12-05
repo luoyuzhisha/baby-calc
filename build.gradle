@@ -36,8 +36,13 @@ tasks.named('processResources') {
   from(rootDir) {
     into 'static'
     include 'index.html'
+    include 'calc-add-sub-10.html'
+    include 'calc-add-sub-100.html'
+    include 'index.css'
     include 'app.js'
     include 'styles.css'
+    include 'app-100.js'
+    include 'styles-100.css'
     include 'img/**'
     include 'sound/**'
     include 'video/**'

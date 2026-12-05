@@ -23,7 +23,10 @@
 
 ### 方式 1：直接打开静态页面
 
-直接在浏览器打开 `index.html`。
+直接在浏览器打开 `index.html`（入口路由页），再选择进入：
+
+- `calc-add-sub-10.html`：10 以内加减法训练（A/B/C 三关）
+- `calc-add-sub-100.html`：100 以内加减法训练（每轮 10 题）
 
 ### 方式 2：使用 Spring Boot 启动
 
@@ -55,7 +58,7 @@ java -jar build/libs/baby-calc-0.0.1-SNAPSHOT.jar
 说明：
 
 - 现有前端静态资源保留在项目根目录
-- Gradle 构建时会自动把 `index.html`、`app.js`、`styles.css`、`img/`、`sound/`、`video/` 一并复制到 Spring Boot 应用的静态资源目录中
+- Gradle 构建时会自动把 `index.html`、`calc-add-sub-10.html`、`calc-add-sub-100.html`、`index.css`、`app.js`、`styles.css`、`app-100.js`、`styles-100.css`、`img/`、`sound/`、`video/` 一并复制到 Spring Boot 应用的静态资源目录中
 - 如需使用本机 Gradle，可直接运行 `/opt/homebrew/bin/gradle bootRun`
 - 浏览器训练记录仍保存在各自设备的 `localStorage` 中，不会跨设备同步
 
@@ -70,19 +73,31 @@ java -jar build/libs/baby-calc-0.0.1-SNAPSHOT.jar
 
 ```text
 baby-calc/
-  index.html
+  index.html            # 入口路由页
+  index.css
+  calc-add-sub-10.html  # 10 以内加减法
+  calc-add-sub-100.html # 100 以内加减法
   styles.css
   app.js
+  styles-100.css
+  app-100.js
   img/
     left.png
     right.png
+  video/
+    jiesuan_1.mp4 ...   # 奖励片段（两个页面共用，1~40）
 ```
 
 ## 主要文件
 
-- `index.html`：页面结构与各类浮层锚点
+- `index.html`：入口路由页，选择进入 10 以内 / 100 以内训练
+- `index.css`：入口页样式
+- `calc-add-sub-10.html`：10 以内加减法训练的页面结构与各类浮层锚点
+- `calc-add-sub-100.html`：100 以内加减法页面（标题区 / 题目区 / 输入区三段布局）
 - `styles.css`：视觉样式、动画与响应式布局
-- `app.js`：状态机、出题、帮助、计时、奖励与本地持久化
+- `styles-100.css`：100 以内页面的三段布局、轮次圆点与动画浮层
+- `app.js`：10 以内页面的状态机、出题、帮助、计时、奖励与本地持久化
+- `app-100.js`：100 以内页面的轮次流程、出题、判定与动画片进度记录
 - `build.gradle`：Spring Boot / Gradle 构建配置
 - `settings.gradle`：Gradle 项目名称配置
 - `src/main/java/com/babycalc/BabyCalcApplication.java`：Spring Boot 启动入口
@@ -96,6 +111,35 @@ baby-calc/
 - 奖励弹窗默认约 30 秒，可点“跳过动画”立即继续
 - 奖励动画模式会记住上次选择（默认 `动画`）
 - 若本地缺少对应资源（`video/jiesuan_*.mp4` 或 `img/jiesuan_*.gif`），奖励媒体区域会自动隐藏，但流程会继续
+
+## 100 以内页面（calc-add-sub-100.html）
+
+- 布局：标题区 / 题目区 / 输入区，自上而下；没有倒计时、没有每题时长设置
+- 输入区为计算器键盘：左侧 7 8 9 / 4 5 6 / 1 2 3 / 宽 0，右侧一列“删除 / 提交 / 下一题”
+- 每轮固定 10 题，加/减与进位、退位完全随机；相邻题与同轮内不重复
+- 本轮正确率 >= 90%：全屏播放一段动画片（无进度条、无音量控制、不可跳过），`ended` 后立即进入下一轮
+- 本轮正确率 < 90%：显示成绩并停在“再来一轮”，点按钮才开始新一轮
+- 动画片素材命名：`video/jiesuan_1.mp4` ... `video/jiesuan_40.mp4`，与 10 以内页面共用同一个素材池；数量由 `app-100.js` 里的 `REWARD_CLIP_COUNT` 控制
+- 播放进度记录在 cookie `bc100_reward_next`，存的是“下一次要播的编号”；只有视频真正播完（`ended`）才推进，循环 1 → 40 → 1
+- `file://` 直接打开时浏览器不写入 cookie，此时自动回落到 `localStorage` 的同名键；换端口会因 cookie 隔离从 1 重新开始
+- 音效规则（**默认开启**，可用右上角按钮关闭）：题目出现后 10 秒内答对播放 `sound/unbelievable.wav`，超过 10 秒答对播放 `sound/right.wav`，答错播放 `sound/error.wav`；计时从题目显示那一刻开始，答错后点“下一题”会重新计时
+- 快答奖励：10 秒内答对时，题目区右上角弹出 😄 徽标，1.5 秒后自动消失（与 10 以内页面一致；慢答对与答错不弹）
+- 音效开关状态存在 `baby_calc_100_settings_v1`，手动关过之后下次打开保持关闭
+
+生成奖励片段的命令（从 00:00:21 起至 00:06:55，共 394 秒，每 10 秒一段 → 39 段完整 + 1 段 4 秒）：
+
+```bash
+ffmpeg -ss 00:00:21 -t 394 -i "079.mkv" \
+  -map 0:v:0 -map 0:a:1 \
+  -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
+  -force_key_frames "expr:gte(t,n_forced*10)" \
+  -c:a aac -b:a 128k -ac 2 \
+  -f segment -segment_time 10 -segment_start_number 1 -reset_timestamps 1 \
+  "video/jiesuan_%d.mp4"
+```
+
+- 源文件有 4 条音轨（chi / eng / chi / fre），`-map 0:a:1` 取**英语轨**；要换国语轨改成 `0:a:0`
+- 源视频为 720×480，不缩放直接重编，避免无谓拉伸
 
 ## SRT 批量替换脚本
 

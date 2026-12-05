@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>4岁口算冒险训练</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section class="stage-panel" aria-label="关卡进度">
+      <div class="stage-head">
+        <strong
+          id="stageTitle"
+          class="stage-title-toggle"
+          role="button"
+          tabindex="0"
+          aria-expanded="true"
+          aria-controls="stageChips stageMeta"
+        >今日冒险训练</strong>
+        <div class="parent-controls">
+          <label for="questionDurationSelect" class="duration-label">每题时长</label>
+          <select id="questionDurationSelect" class="duration-select" aria-label="每题倒计时时长"></select>
+          <label for="rewardAnimationModeSelect" class="duration-label">动画模式</label>
+          <select id="rewardAnimationModeSelect" class="duration-select" aria-label="结算动画模式">
+            <option value="video">动画</option>
+            <option value="gif">动图</option>
+          </select>
+          <button id="soundBtn" type="button" class="action-btn subtle">音效：关</button>
+          <button id="fullscreenBtn" type="button" class="action-btn subtle">全屏</button>
+        </div>
+      </div>
+      <div id="stageChips" class="stage-chips" role="list" aria-label="关卡列表">
+        <span id="stageChipA" class="stage-chip active" role="listitem">A 热身关</span>
+        <span id="stageChipB" class="stage-chip" role="listitem">B 主训练关</span>
+        <span id="stageChipC" class="stage-chip" role="listitem">C 挑战关</span>
+      </div>
+      <p id="stageMeta" class="stage-meta">我们先做热身题，拿到第一颗星星。</p>
+    </section>
+
+    <section class="question-panel" aria-live="polite">
+      <div class="question-meta">
+        <span id="questionCount">A 热身关 第 1 / 8 题</span>
+        <div class="live-score">
+          <span class="score-pill timer">时 <b id="timeLeft" aria-label="家长参考倒计时">12.0s</b></span>
+          <span class="score-pill ok">对 <b id="correctCount">0</b></span>
+          <span class="score-pill wrong">错 <b id="wrongCount">0</b></span>
+        </div>
+      </div>
+
+      <p id="questionText" class="question-text">0 + 0 = ?</p>
+      <p class="answer-preview">你的答案: <span id="answerPreview">_</span></p>
+      <p id="statusText" class="status-line status-info">慢慢来，我们一起完成。</p>
+      <p id="assistHint" class="assist-hint hidden" aria-live="polite"></p>
+      <div id="binaryChoices" class="binary-choices hidden" aria-label="二选一帮助"></div>
+      <div id="lightReward" class="light-reward hidden" aria-hidden="true"></div>
+    </section>
+
+    <section class="keyboard-panel" aria-label="数字键盘">
+      <div id="answerPad" class="answer-pad"></div>
+      <div class="action-row three-col">
+        <button id="clearBtn" type="button" class="action-btn">删除</button>
+        <button id="submitBtn" type="button" class="action-btn primary">提交</button>
+        <button id="nextBtn" type="button" class="action-btn next hidden">下一题</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="gentlePromptModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gentlePromptTitle">
+    <div class="overlay-card gentle-card">
+      <h2 id="gentlePromptTitle">要休息一下吗？</h2>
+      <p>点“继续”我们马上接着做，点“休息一下”会暂停 30 秒。</p>
+      <div class="overlay-actions">
+        <button id="gentleContinueBtn" type="button" class="action-btn primary">继续</button>
+        <button id="gentleBreakBtn" type="button" class="action-btn">休息一下</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="breakOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="breakTitle">
+    <div class="overlay-card break-card">
+      <h2 id="breakTitle">小休息时间</h2>
+      <p id="breakText">30 秒后自动继续</p>
+      <button id="breakResumeBtn" type="button" class="action-btn primary">立即继续</button>
+    </div>
+  </div>
+
+  <div id="rewardOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rewardTitle">
+    <div class="overlay-card reward-card">
+      <h2 id="rewardTitle">关卡完成</h2>
+      <p id="rewardText">太棒了，拿到一颗星星。</p>
+      <video
+        id="stageRewardVideo"
+        class="stage-reward-video hidden"
+        autoplay
+        playsinline
+        preload="metadata"
+        aria-label="关卡奖励动画"
+      ></video>
+      <img
+        id="stageRewardGif"
+        class="stage-reward-gif hidden"
+        alt="关卡奖励动图"
+      >
+      <button id="rewardSkipBtn" type="button" class="action-btn">跳过动画</button>
+    </div>
+  </div>
+
+  <div id="summaryModal" class="summary-modal hidden" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="summary-card">
+      <h2 id="summaryTitle">今日训练完成</h2>
+      <p id="summaryText">小挑战精灵为你喝彩。</p>
+
+      <img id="fireworkBurst" class="firework-burst hidden" src="./img/fireworks-transparent.gif" alt="烟花动画">
+
+      <div class="summary-grid">
+        <div><span>完成关卡</span><strong id="finalStages">0</strong></div>
+        <div><span>正确率</span><strong id="finalAccuracy">0%</strong></div>
+        <div><span>平均耗时</span><strong id="finalAvgTime">0.0s</strong></div>
+      </div>
+      <button id="restartBtn" type="button" class="action-btn primary restart-btn">再来一轮</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
