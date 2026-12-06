@@ -1,5 +1,4 @@
 const ROUND_SIZE = 10;
-const PASS_ACCURACY = 0.9;
 const AUTO_NEXT_CORRECT_MS = 1200;
 const MAX_ANSWER_DIGITS = 3;
 
@@ -36,7 +35,6 @@ const CORRECT_LINES = [
 const state = {
   phase: "idle",
   round: 0,
-  questionIndex: 0,
   correct: 0,
   wrong: 0,
   question: null,
@@ -45,7 +43,6 @@ const state = {
   input: "",
   previousSignature: "",
   signatures: [],
-  dots: [],
   settings: {
     soundOn: true,
   },
@@ -71,11 +68,6 @@ const elements = {
   answerPreview: document.getElementById("answerPreview"),
   statusText: document.getElementById("statusText"),
   lightReward: document.getElementById("lightReward"),
-
-  roundResult: document.getElementById("roundResult"),
-  roundResultText: document.getElementById("roundResultText"),
-  roundResultDetail: document.getElementById("roundResultDetail"),
-  retryBtn: document.getElementById("retryBtn"),
 
   answerPad: document.getElementById("answerPad"),
   clearBtn: document.getElementById("clearBtn"),
@@ -195,10 +187,13 @@ function buildRoundDots() {
 function renderRoundDots() {
   const dots = elements.roundDots.children;
   for (let index = 0; index < dots.length; index += 1) {
-    const result = state.dots[index];
-    const isCurrent = state.phase === "answering" && index === state.questionIndex - 1;
-    dots[index].classList.toggle("ok", result === "ok");
-    dots[index].classList.toggle("bad", result === "bad");
+    // 圆点表示“已答对几个”，答错的那一题把当前圆点临时标红，换题后恢复空心。
+    const isDone = index < state.correct;
+    const isWrongNow = state.phase === "waiting-next" && index === state.correct;
+    const isCurrent = state.phase === "answering" && index === state.correct;
+
+    dots[index].classList.toggle("ok", isDone);
+    dots[index].classList.toggle("bad", isWrongNow);
     dots[index].classList.toggle("current", isCurrent);
   }
 }
@@ -228,14 +223,7 @@ function bindEvents() {
     if (state.phase !== "waiting-next") {
       return;
     }
-    nextQuestion();
-  });
-
-  elements.retryBtn.addEventListener("click", () => {
-    if (state.phase !== "await-retry") {
-      return;
-    }
-    startNewRound();
+    startQuestion();
   });
 
   elements.soundBtn.addEventListener("click", () => {
@@ -317,13 +305,8 @@ function handleKeyboardInput(event) {
 
     if (state.phase === "waiting-next") {
       event.preventDefault();
-      nextQuestion();
+      startQuestion();
       return;
-    }
-
-    if (state.phase === "await-retry") {
-      event.preventDefault();
-      startNewRound();
     }
   }
 }
@@ -347,29 +330,26 @@ function startNewRound() {
   clearAutoNextTimer();
 
   state.round += 1;
-  state.questionIndex = 0;
   state.correct = 0;
   state.wrong = 0;
-  state.dots = [];
   state.signatures = [];
   state.input = "";
   state.question = null;
   state.phase = "answering";
 
-  elements.roundResult.classList.add("hidden");
   elements.roundText.textContent = `第 ${state.round} 轮`;
-  elements.retryBtn.classList.add("hidden");
 
-  nextQuestion();
+  startQuestion();
 }
 
-function nextQuestion() {
+// 出当前这一题。答对后推进到下一题；答错后点“换一题”会重新出题，
+// 但这一题的位置不变（不计入本轮进度），因为进度只看答对次数。
+function startQuestion() {
   const question = generateQuestion(state.signatures, state.previousSignature);
   state.question = question;
   state.previousSignature = question.signature;
   state.signatures.push(question.signature);
 
-  state.questionIndex += 1;
   state.input = "";
   state.phase = "answering";
   state.questionStartedAt = Date.now();
@@ -414,7 +394,7 @@ function randomSubtractQuestion() {
 function renderQuestion() {
   const { left, operator, right } = state.question;
   elements.questionText.textContent = `${left} ${operator} ${right} = ?`;
-  elements.progressText.textContent = `第 ${state.questionIndex} / ${ROUND_SIZE} 题`;
+  elements.progressText.textContent = `已答对 ${state.correct} / ${ROUND_SIZE}`;
   renderRoundDots();
 }
 
@@ -476,7 +456,6 @@ function submitAnswer() {
 
 function handleCorrect() {
   state.correct += 1;
-  state.dots.push("ok");
 
   const elapsedMs = state.questionStartedAt ? Date.now() - state.questionStartedAt : Number.POSITIVE_INFINITY;
   state.lastAnswerMs = elapsedMs;
@@ -491,7 +470,8 @@ function handleCorrect() {
   setStatus("correct", CORRECT_LINES[(state.correct - 1) % CORRECT_LINES.length]);
   renderRoundDots();
 
-  if (state.questionIndex >= ROUND_SIZE) {
+  // 本轮只认答对的题数：答对满 10 道才结束，错题不占进度。
+  if (state.correct >= ROUND_SIZE) {
     endRound();
     return;
   }
@@ -499,24 +479,17 @@ function handleCorrect() {
   state.phase = "result";
   setAnswerControlsEnabled(false);
   clearAutoNextTimer();
-  state.ui.autoNextTimerId = window.setTimeout(nextQuestion, AUTO_NEXT_CORRECT_MS);
+  state.ui.autoNextTimerId = window.setTimeout(startQuestion, AUTO_NEXT_CORRECT_MS);
 }
 
 function handleWrong() {
   state.wrong += 1;
-  state.dots.push("bad");
   playSound("error");
-  setStatus("wrong", `没关系，正确答案是 ${state.question.answer}。`);
-  renderRoundDots();
-
-  if (state.questionIndex >= ROUND_SIZE) {
-    endRound();
-    return;
-  }
-
+  setStatus("wrong", `没关系，正确答案是 ${state.question.answer}，换一道再试试。`);
   state.phase = "waiting-next";
   setAnswerControlsEnabled(false);
   showNextButton();
+  renderRoundDots();
 }
 
 function clearAutoNextTimer() {
@@ -572,27 +545,10 @@ function endRound() {
   clearAutoNextTimer();
   setAnswerControlsEnabled(false);
   hideNextButton();
+  hideLightReward();
 
-  const accuracy = state.correct / ROUND_SIZE;
-  const percent = Math.round(accuracy * 100);
-  const passed = accuracy >= PASS_ACCURACY;
-
-  elements.roundResult.classList.remove("hidden");
-  elements.roundResultText.textContent = `本轮答对 ${state.correct} / ${ROUND_SIZE}`;
-  elements.roundResultDetail.textContent = passed
-    ? `正确率 ${percent}%，奖励一段动画片！`
-    : `正确率 ${percent}%，答对 ${Math.ceil(ROUND_SIZE * PASS_ACCURACY)} 题以上就有动画片。`;
-
-  if (passed) {
-    elements.retryBtn.classList.add("hidden");
-    state.phase = "round-done";
-    playReward();
-    return;
-  }
-
-  elements.retryBtn.classList.remove("hidden");
-  state.phase = "await-retry";
-  setStatus("info", "准备好了就点“再来一轮”。");
+  state.phase = "round-done";
+  playReward();
 }
 
 /* ---------------- 动画片 ---------------- */

@@ -170,35 +170,6 @@ body {
   }
 }
 
-/* 轮次结果 */
-.round-result {
-  margin-top: 16px;
-  width: 100%;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  animation: rise-in 0.3s ease both;
-}
-
-.round-result-text {
-  margin: 0;
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #233142;
-}
-
-.round-result-detail {
-  margin: 0;
-  font-size: 0.95rem;
-  color: var(--muted);
-}
-
-.retry-btn {
-  margin-top: 12px;
-  padding: 12px 30px;
-  font-size: 1.05rem;
-}
-
 /* 输入区：常见计算器布局 */
 .keyboard-100 {
   padding: 12px 14px 14px;
@@ -368,7 +339,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .round-result,
   .round-dot,
   .panel-100,
   .light-100 {
