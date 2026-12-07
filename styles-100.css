@@ -38,6 +38,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .home-link {
@@ -61,6 +62,7 @@ body {
 
 .head-title {
   margin: 0;
+  min-width: 0;
   font-size: 1.16rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -344,5 +346,104 @@ body {
   .light-100 {
     animation: none;
     transition: none;
+  }
+}
+
+/* 动画进度浮层 */
+.clip-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(20, 27, 39, 0.52);
+}
+
+.clip-card {
+  width: min(340px, 100%);
+  border-radius: 22px;
+  padding: 20px 20px 16px;
+  background: linear-gradient(180deg, #fffdf4, #fff6de);
+  border: 2px solid #ffe3a0;
+  box-shadow: 0 18px 32px rgba(12, 23, 39, 0.24);
+  text-align: center;
+  animation: pop-in 0.24s ease;
+}
+
+.clip-title {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+  color: #2d425c;
+}
+
+.clip-desc {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.clip-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid #ffd98a;
+  background: #fff;
+  font-family: "Baloo 2", "Noto Sans SC", sans-serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  text-align: center;
+  color: #233142;
+  outline: none;
+  letter-spacing: 0.08em;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.clip-input:focus {
+  border-color: var(--accent-coral, #ff7f50);
+  box-shadow: 0 0 0 4px rgba(255, 127, 80, 0.16);
+}
+
+.clip-input.is-invalid {
+  border-color: var(--round-bad, #e76f51);
+  box-shadow: 0 0 0 4px rgba(231, 111, 81, 0.16);
+}
+
+.clip-range {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.clip-error {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #c0392b;
+}
+
+.clip-actions {
+  margin-top: 16px;
+  display: flex;
+  gap: 10px;
+}
+
+.clip-actions .action-btn {
+  flex: 1;
+  padding: 12px 0;
+}
+
+@media (max-width: 420px) {
+  .clip-input {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 470px) {
+  .head-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

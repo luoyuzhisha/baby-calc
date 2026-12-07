@@ -18,6 +18,7 @@
         <a class="home-link" href="index.html" aria-label="返回选择页">←</a>
         <h1 class="head-title">100 以内加减法</h1>
         <div class="head-tools">
+          <button id="clipBtn" type="button" class="action-btn subtle">动画进度</button>
           <button id="soundBtn" type="button" class="action-btn subtle">音效：开</button>
           <button id="fullscreenBtn" type="button" class="action-btn subtle">全屏</button>
         </div>
@@ -60,6 +61,28 @@
     ></video>
     <button id="tapToPlayBtn" type="button" class="tap-play hidden">点一下播放</button>
     <p id="rewardHint" class="reward-hint hidden">这一段还没准备好，马上开始下一轮。</p>
+  </div>
+
+  <div id="clipModal" class="clip-modal hidden" role="dialog" aria-modal="true" aria-labelledby="clipModalTitle">
+    <div class="clip-card">
+      <h2 id="clipModalTitle" class="clip-title">动画进度</h2>
+      <p class="clip-desc">下一个播放第几段动画片</p>
+      <input
+        id="clipIndexInput"
+        class="clip-input"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="下一个播放的动画片编号"
+      >
+      <p id="clipRange" class="clip-range"></p>
+      <p id="clipError" class="clip-error hidden" role="alert"></p>
+      <div class="clip-actions">
+        <button id="clipCancelBtn" type="button" class="action-btn subtle">取消</button>
+        <button id="clipSaveBtn" type="button" class="action-btn primary">保存</button>
+      </div>
+    </div>
   </div>
 
   <script src="app-100.js"></script>

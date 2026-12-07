@@ -64,6 +64,14 @@ const elements = {
   soundBtn: document.getElementById("soundBtn"),
   fullscreenBtn: document.getElementById("fullscreenBtn"),
 
+  clipBtn: document.getElementById("clipBtn"),
+  clipModal: document.getElementById("clipModal"),
+  clipIndexInput: document.getElementById("clipIndexInput"),
+  clipRange: document.getElementById("clipRange"),
+  clipError: document.getElementById("clipError"),
+  clipCancelBtn: document.getElementById("clipCancelBtn"),
+  clipSaveBtn: document.getElementById("clipSaveBtn"),
+
   questionText: document.getElementById("questionText"),
   answerPreview: document.getElementById("answerPreview"),
   statusText: document.getElementById("statusText"),
@@ -234,6 +242,37 @@ function bindEvents() {
 
   elements.fullscreenBtn.addEventListener("click", toggleFullscreen);
 
+  elements.clipBtn.addEventListener("click", openClipModal);
+  elements.clipCancelBtn.addEventListener("click", closeClipModal);
+  elements.clipSaveBtn.addEventListener("click", saveClipIndex);
+
+  elements.clipIndexInput.addEventListener("input", () => {
+    const digitsOnly = elements.clipIndexInput.value.replace(/\D/g, "");
+    if (digitsOnly !== elements.clipIndexInput.value) {
+      elements.clipIndexInput.value = digitsOnly;
+    }
+    clearClipError();
+  });
+
+  elements.clipIndexInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      saveClipIndex();
+      return;
+    }
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeClipModal();
+    }
+  });
+
+  elements.clipModal.addEventListener("click", (event) => {
+    if (event.target === elements.clipModal) {
+      closeClipModal();
+    }
+  });
+
   elements.tapToPlayBtn.addEventListener("click", () => {
     hideTapToPlay();
     const playPromise = elements.rewardVideo.play();
@@ -266,6 +305,10 @@ function bindEvents() {
 
 function handleKeyboardInput(event) {
   if (isEditableTarget(event.target)) {
+    return;
+  }
+
+  if (!elements.clipModal.classList.contains("hidden")) {
     return;
   }
 
@@ -702,6 +745,65 @@ function advanceRewardIndex(playedIndex) {
   const next = playedIndex >= REWARD_CLIP_COUNT ? 1 : playedIndex + 1;
   writeCookie(REWARD_NEXT_COOKIE, next);
   writeStorage(REWARD_NEXT_STORAGE, next);
+}
+
+/* ---------------- 动画进度设置浮层 ---------------- */
+
+function openClipModal() {
+  if (state.ui.rewardOpen) {
+    return;
+  }
+
+  elements.clipRange.textContent = `可填 1 ~ ${REWARD_CLIP_COUNT}，保存后从这一段开始播放`;
+  elements.clipIndexInput.maxLength = String(REWARD_CLIP_COUNT).length;
+  elements.clipIndexInput.value = String(readNextRewardIndex());
+  clearClipError();
+  elements.clipModal.classList.remove("hidden");
+
+  window.setTimeout(() => {
+    elements.clipIndexInput.focus();
+    const length = elements.clipIndexInput.value.length;
+    elements.clipIndexInput.setSelectionRange(length, length);
+  }, 30);
+}
+
+function closeClipModal() {
+  elements.clipModal.classList.add("hidden");
+  clearClipError();
+}
+
+function clearClipError() {
+  elements.clipError.textContent = "";
+  elements.clipError.classList.add("hidden");
+  elements.clipIndexInput.classList.remove("is-invalid");
+}
+
+function showClipError(message) {
+  elements.clipError.textContent = message;
+  elements.clipError.classList.remove("hidden");
+  elements.clipIndexInput.classList.add("is-invalid");
+  elements.clipIndexInput.focus();
+  const length = elements.clipIndexInput.value.length;
+  elements.clipIndexInput.setSelectionRange(0, length);
+}
+
+function saveClipIndex() {
+  const raw = elements.clipIndexInput.value.trim();
+
+  if (!/^\d+$/.test(raw)) {
+    showClipError("只能填数字");
+    return;
+  }
+
+  const index = Number(raw);
+  if (!Number.isInteger(index) || index < 1 || index > REWARD_CLIP_COUNT) {
+    showClipError(`编号要在 1 ~ ${REWARD_CLIP_COUNT} 之间`);
+    return;
+  }
+
+  writeCookie(REWARD_NEXT_COOKIE, index);
+  writeStorage(REWARD_NEXT_STORAGE, index);
+  closeClipModal();
 }
 
 function readCookie(name) {
