@@ -3,6 +3,8 @@ const AUTO_NEXT_CORRECT_MS = 1200;
 const MAX_ANSWER_DIGITS = 3;
 
 const REWARD_CLIP_COUNT = 40;
+// 每完成一轮连续播放几段，约 10 秒一段，合计约 30 秒。
+const REWARD_CLIPS_PER_ROUND = 3;
 const REWARD_FILE_PREFIX = "jiesuan_";
 const REWARD_FILE_EXT = ".mp4";
 const REWARD_NEXT_COOKIE = "bc100_reward_next";
@@ -51,6 +53,9 @@ const state = {
     rewardOpen: false,
     rewardCompleted: false,
     rewardIndex: 1,
+    rewardQueue: [],
+    rewardPlayedCount: 0,
+    rewardClipPending: false,
     rewardWatchdogId: null,
     missingNoticeTimerId: null,
     lightRewardTimerId: null,
@@ -597,9 +602,23 @@ function endRound() {
 /* ---------------- 动画片 ---------------- */
 
 function playReward() {
-  const index = readNextRewardIndex();
-  state.ui.rewardIndex = index;
+  const startIndex = readNextRewardIndex();
+  state.ui.rewardQueue = [];
+  for (let offset = 0; offset < REWARD_CLIPS_PER_ROUND; offset += 1) {
+    state.ui.rewardQueue.push(wrapRewardIndex(startIndex + offset));
+  }
+  state.ui.rewardPlayedCount = 0;
   state.ui.rewardCompleted = false;
+
+  elements.rewardOverlay.classList.remove("hidden");
+  state.ui.rewardOpen = true;
+
+  loadRewardClip(state.ui.rewardQueue.shift());
+}
+
+function loadRewardClip(index) {
+  state.ui.rewardIndex = index;
+  state.ui.rewardClipPending = true;
 
   hideTapToPlay();
   elements.rewardHint.classList.add("hidden");
@@ -617,9 +636,6 @@ function playReward() {
   video.muted = !state.settings.soundOn;
   video.src = buildRewardSrc(index);
   video.load();
-
-  elements.rewardOverlay.classList.remove("hidden");
-  state.ui.rewardOpen = true;
 
   attemptRewardPlay();
   startRewardWatchdog();
@@ -678,23 +694,46 @@ function clearRewardWatchdog() {
 }
 
 function handleRewardEnded() {
-  if (!state.ui.rewardOpen || state.ui.rewardCompleted) {
+  if (!state.ui.rewardOpen || state.ui.rewardCompleted || !state.ui.rewardClipPending) {
     return;
   }
 
-  state.ui.rewardCompleted = true;
+  state.ui.rewardClipPending = false;
+  clearRewardWatchdog();
   advanceRewardIndex(state.ui.rewardIndex);
-  closeReward();
-  startNewRound();
+  state.ui.rewardPlayedCount += 1;
+
+  playNextRewardClip();
+}
+
+function playNextRewardClip() {
+  const next = state.ui.rewardQueue.shift();
+
+  if (typeof next !== "number") {
+    state.ui.rewardCompleted = true;
+    closeReward();
+    startNewRound();
+    return;
+  }
+
+  loadRewardClip(next);
 }
 
 function handleRewardUnavailable() {
-  if (!state.ui.rewardOpen) {
+  if (!state.ui.rewardOpen || state.ui.rewardCompleted || !state.ui.rewardClipPending) {
+    return;
+  }
+
+  state.ui.rewardClipPending = false;
+  clearRewardWatchdog();
+
+  // 单段缺失时直接跳过，本轮剩下的段落照常播。
+  if (state.ui.rewardQueue.length > 0) {
+    loadRewardClip(state.ui.rewardQueue.shift());
     return;
   }
 
   state.ui.rewardCompleted = true;
-  clearRewardWatchdog();
   elements.rewardVideo.classList.add("hidden");
   elements.rewardHint.classList.remove("hidden");
   setStatus("warning", "这一段动画片还没准备好，先开始下一轮。");
@@ -715,6 +754,8 @@ function handleRewardUnavailable() {
 function closeReward() {
   clearRewardWatchdog();
   state.ui.rewardOpen = false;
+  state.ui.rewardClipPending = false;
+  state.ui.rewardQueue = [];
   elements.rewardOverlay.classList.add("hidden");
 
   const video = elements.rewardVideo;
@@ -725,6 +766,11 @@ function closeReward() {
 
 function buildRewardSrc(index) {
   return `./video/${REWARD_FILE_PREFIX}${index}${REWARD_FILE_EXT}`;
+}
+
+function wrapRewardIndex(index) {
+  const zeroBased = (index - 1) % REWARD_CLIP_COUNT;
+  return (zeroBased + REWARD_CLIP_COUNT) % REWARD_CLIP_COUNT + 1;
 }
 
 /* ---------------- 播放进度：cookie + localStorage 兜底 ---------------- */
@@ -754,7 +800,7 @@ function openClipModal() {
     return;
   }
 
-  elements.clipRange.textContent = `可填 1 ~ ${REWARD_CLIP_COUNT}，保存后从这一段开始播放`;
+  elements.clipRange.textContent = `可填 1 ~ ${REWARD_CLIP_COUNT}，每轮连播 ${REWARD_CLIPS_PER_ROUND} 段，从这里开始`;
   elements.clipIndexInput.maxLength = String(REWARD_CLIP_COUNT).length;
   elements.clipIndexInput.value = String(readNextRewardIndex());
   clearClipError();
